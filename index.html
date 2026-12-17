@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapToExcel - Ubah Screenshot Menjadi Data Excel</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS untuk Export Excel (.xlsx) & Multi-Sheet -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        /* Pengaman agar ikon SVG tidak pernah membesar memenuhi layar */
+        svg {
+            display: inline-block;
+            flex-shrink: 0;
+            max-width: 100%;
+        }
+        /* Scrollbar halus untuk tabel & antrean foto */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Gaya sel tabel yang sedang diedit */
+        td[contenteditable="true"]:focus,
+        th[contenteditable="true"]:focus {
+            outline: 2px solid #10b981;
+            outline-offset: -2px;
+            background-color: #ecfdf5;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Aplikasi -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo & Judul -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shadow-emerald-600/20">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="3" y1="9" x2="21" y2="9"></line>
+                        <line x1="3" y1="15" x2="21" y2="15"></line>
+                        <line x1="9" y1="3" x2="9" y2="21"></line>
+                        <line x1="15" y1="3" x2="15" y2="21"></line>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-tight">SnapToExcel</h1>
+                    <p class="text-xs text-slate-500">Ubah Screenshot Menjadi Data Excel</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Header -->
+            <div class="flex items-center gap-2">
+                <button id="btnSampleData" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>Coba Contoh Data</span>
+                </button>
+                <button id="btnResetAll" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                    <span>Atur Ulang</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Panel Kiri: Upload & Antrean Multi-Foto -->
+            <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">1</span>
+                        <h2 class="text-sm font-semibold text-slate-900">Unggah / Tempel Screenshot</h2>
+                    </div>
+                    <span id="queueCountBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0 foto</span>
+                </div>
+
+                <!-- Dropzone Area -->
+                <div id="dropzone" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-6 text-center transition-colors cursor-pointer bg-slate-50/70 hover:bg-emerald-50/40">
+                    <input id="fileInput" type="file" accept="image/*" multiple class="hidden">
+                    <div class="w-12 h-12 mx-auto rounded-full bg-white shadow-sm border border-slate-200 flex items-center justify-center text-emerald-600 mb-3">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                    </div>
+                    <p class="text-sm font-medium text-slate-700">
+                        Klik untuk pilih banyak gambar atau <span class="text-emerald-600 font-semibold">seret ke sini</span>
+                    </p>
+                    <p class="text-xs text-slate-500 mt-1.5">
+                        Atau tekan <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-semibold text-slate-700">Ctrl+V</kbd> / <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-semibold text-slate-700">Cmd+V</kbd> berkali-kali
+                    </p>
+                </div>
+
+                <!-- Daftar / Grid Antrean Foto -->
+                <div id="queueSection" class="hidden space-y-3">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-700">Antrean Gambar</span>
+                        <button id="btnAddMore" type="button" class="text-emerald-600 hover:text-emerald-700 font-semibold cursor-pointer">+ Tambah Foto</button>
+                    </div>
+                    <div id="queueGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 max-h-80 overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Instruksi Tambahan Opsional -->
+                <div class="space-y-1.5">
+                    <label for="extraInstruction" class="block text-xs font-medium text-slate-600">Instruksi Tambahan (Opsional)</label>
+                    <input id="extraInstruction" type="text" placeholder="Contoh: Abaikan baris total, pisahkan kolom harga..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 bg-slate-50/50">
+                </div>
+
+                <!-- Progres Ekstraksi -->
+                <div id="progressContainer" class="hidden space-y-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                    <div class="flex items-center justify-between text-xs font-medium text-emerald-800">
+                        <span id="progressLabel">Memproses gambar...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="w-full bg-emerald-200/70 rounded-full h-2 overflow-hidden">
+                        <div id="progressBar" class="bg-emerald-600 h-2 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Tombol Ekstrak Utama -->
+                <button id="btnExtractAll" type="button" disabled class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed shadow-sm transition-colors cursor-pointer">
+                    <svg id="extractBtnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                    <span id="extractBtnText">Ekstrak Semua ke Tabel</span>
+                </button>
+            </section>
+
+            <!-- Panel Kanan: Editor Tabel Interaktif & Ekspor -->
+            <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[500px]">
+                <!-- Header Panel Tabel -->
+                <div class="p-5 border-b border-slate-200 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">2</span>
+                            <h2 class="text-sm font-semibold text-slate-900">Editor Tabel & Hasil Ekstraksi</h2>
+                            <span id="statsBar" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+                                0 Foto • 0 Baris • 0 Kolom
+                            </span>
+                        </div>
+
+                        <!-- Toolbar Manipulasi Baris/Kolom -->
+                        <div id="tableToolbar" class="hidden flex items-center gap-1.5 flex-wrap">
+                            <button id="btnAddRow" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer">+ Baris</button>
+                            <button id="btnAddCol" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer">+ Kolom</button>
+                            <button id="btnDelLastCol" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer">Hapus Kolom Terakhir</button>
+                        </div>
+                    </div>
+
+                    <!-- Mode Tab (Gabung Semua Tabel vs Tab per Foto) -->
+                    <div id="tabsContainer" class="hidden flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+                </div>
+
+                <!-- Area Isi Tabel / Empty State -->
+                <div class="flex-1 p-5 flex flex-col">
+                    <!-- Empty State -->
+                    <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="3" y1="9" x2="21" y2="9"></line>
+                                <line x1="9" y1="21" x2="9" y2="9"></line>
+                            </svg>
+                        </div>
+                        <h3 class="text-sm font-semibold text-slate-800">Belum ada data tabel</h3>
+                        <p class="text-xs text-slate-500 mt-1 max-w-sm">
+                            Unggah atau tempel screenshot tabel di panel kiri lalu klik <strong>Ekstrak Semua ke Tabel</strong>, atau klik <strong>Coba Contoh Data</strong> di bagian atas.
+                        </p>
+                    </div>
+
+                    <!-- Tabel Interaktif -->
+                    <div id="tableWrapper" class="hidden overflow-auto border border-slate-200 rounded-xl max-h-[420px]">
+                        <table class="w-full text-sm text-left border-collapse">
+                            <thead id="tableHead" class="bg-slate-100 sticky top-0 z-10"></thead>
+                            <tbody id="tableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+                        </table>
+                    </div>
+                    <p id="editHint" class="hidden text-[11px] text-slate-500 mt-2">
+                        Tips: Klik langsung pada header atau sel mana pun untuk mengedit nilainya sebelum diekspor.
+                    </p>
+                </div>
+
+                <!-- Bar Ekspor -->
+                <div id="exportBar" class="hidden px-5 py-4 border-t border-slate-200 bg-slate-50/70 rounded-b-2xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <button id="btnCopyTSV" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 transition-colors cursor-pointer">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Salin ke Clipboard (TSV)</span>
+                    </button>
+
+                    <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+                        <button id="btnExportCSV" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer">
+                            <span>Unduh CSV</span>
+                        </button>
+                        <button id="btnExportXLSX" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors cursor-pointer">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            <span>Unduh Excel (.xlsx)</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Notifikasi Toast -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Seluruh Logika JavaScript dalam SATU tag script yang bersih -->
+    <script>
+        (function () {
+            "use strict";
+
+            // Konfigurasi Gemini API (dibiarkan kosong agar otomatis disediakan runtime)
+            const apiKey = "";
+            const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent";
+
+            // State Aplikasi
+            // Setiap item foto: { id, name, size, mimeType, base64, dataUrl, status, errorMsg, title, headers, rows }
+            let imagesQueue = [];
+            let activeView = "merged"; // "merged" atau id foto
+            let mergedData = { title: "Gabungan", headers: [], rows: [] };
+            let isProcessing = false;
+
+            // Referensi Elemen DOM
+            const btnSampleData = document.getElementById("btnSampleData");
+            const btnResetAll = document.getElementById("btnResetAll");
+            const dropzone = document.getElementById("dropzone");
+            const fileInput = document.getElementById("fileInput");
+            const queueCountBadge = document.getElementById("queueCountBadge");
+            const queueSection = document.getElementById("queueSection");
+            const queueGrid = document.getElementById("queueGrid");
+            const btnAddMore = document.getElementById("btnAddMore");
+            const extraInstruction = document.getElementById("extraInstruction");
+            const progressContainer = document.getElementById("progressContainer");
+            const progressLabel = document.getElementById("progressLabel");
+            const progressPercent = document.getElementById("progressPercent");
+            const progressBar = document.getElementById("progressBar");
+            const btnExtractAll = document.getElementById("btnExtractAll");
+            const extractBtnText = document.getElementById("extractBtnText");
+
+            const statsBar = document.getElementById("statsBar");
+            const tableToolbar = document.getElementById("tableToolbar");
+            const btnAddRow = document.getElementById("btnAddRow");
+            const btnAddCol = document.getElementById("btnAddCol");
+            const btnDelLastCol = document.getElementById("btnDelLastCol");
+            const tabsContainer = document.getElementById("tabsContainer");
+            const emptyState = document.getElementById("emptyState");
+            const tableWrapper = document.getElementById("tableWrapper");
+            const tableHead = document.getElementById("tableHead");
+            const tableBody = document.getElementById("tableBody");
+            const editHint = document.getElementById("editHint");
+            const exportBar = document.getElementById("exportBar");
+            const btnCopyTSV = document.getElementById("btnCopyTSV");
+            const btnExportCSV = document.getElementById("btnExportCSV");
+            const btnExportXLSX = document.getElementById("btnExportXLSX");
+            const toastContainer = document.getElementById("toastContainer");
+
+            // Helper membuat ikon SVG aman menggunakan createElementNS dengan ukuran eksplisit
+            function createSvgIcon(paths, size, strokeWidth) {
+                const svgNS = "http://www.w3.org/2000/svg";
+                const svg = document.createElementNS(svgNS, "svg");
+                svg.setAttribute("width", String(size || 16));
+                svg.setAttribute("height", String(size || 16));
+                svg.setAttribute("viewBox", "0 0 24 24");
+                svg.setAttribute("fill", "none");
+                svg.setAttribute("stroke", "currentColor");
+                svg.setAttribute("stroke-width", String(strokeWidth || 2));
+                svg.setAttribute("stroke-linecap", "round");
+                svg.setAttribute("stroke-linejoin", "round");
+                svg.setAttribute("aria-hidden", "true");
+
+                paths.forEach(function (spec) {
+                    const el = document.createElementNS(svgNS, spec.tag);
+                    Object.keys(spec.attrs).forEach(function (key) {
+                        el.setAttribute(key, spec.attrs[key]);
+                    });
+                    svg.appendChild(el);
+                });
+                return svg;
+            }
+
+            function createTrashIcon(size) {
+                return createSvgIcon([
+                    { tag: "polyline", attrs: { points: "3 6 5 6 21 6" } },
+                    { tag: "path", attrs: { d: "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" } },
+                    { tag: "path", attrs: { d: "M10 11v6" } },
+                    { tag: "path", attrs: { d: "M14 11v6" } },
+                    { tag: "path", attrs: { d: "M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" } }
+                ], size || 16, 2);
+            }
+
+            function createRetryIcon(size) {
+                return createSvgIcon([
+                    { tag: "polyline", attrs: { points: "23 4 23 10 17 10" } },
+                    { tag: "path", attrs: { d: "M20.49 15a9 9 0 1 1-2.12-9.36L23 10" } }
+                ], size || 14, 2);
+            }
+
+            // Notifikasi Toast
+            function showToast(message, type) {
+                const toast = document.createElement("div");
+                const isError = type === "error";
+                const isWarning = type === "warning";
+                let colorClasses = "bg-emerald-700 text-white border-emerald-800";
+                if (isError) colorClasses = "bg-red-600 text-white border-red-700";
+                if (isWarning) colorClasses = "bg-amber-600 text-white border-amber-700";
+
+                toast.className = "pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-opacity duration-300 " + colorClasses;
+                const span = document.createElement("span");
+                span.textContent = message;
+                const closeBtn = document.createElement("button");
+                closeBtn.type = "button";
+                closeBtn.textContent = "×";
+                closeBtn.className = "text-white/80 hover:text-white text-base leading-none cursor-pointer";
+                closeBtn.addEventListener("click", function () {
+                    toast.remove();
+                });
+
+                toast.appendChild(span);
+                toast.appendChild(closeBtn);
+                toastContainer.appendChild(toast);
+
+                window.setTimeout(function () {
+                    toast.style.opacity = "0";
+                    window.setTimeout(function () {
+                        if (toast.parentNode) toast.remove();
+                    }, 300);
+                }, 3800);
+            }
+
+            // Format ukuran file
+            function formatBytes(bytes) {
+                if (!bytes || bytes <= 0) return "Contoh";
+                if (bytes < 1024) return bytes + " B";
+                if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+                return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+            }
+
+            // Bersihkan nama sheet Excel (maks 31 karakter, tanpa karakter terlarang)
+            function sanitizeSheetName(name, fallback) {
+                const raw = String(name || fallback || "Sheet")
+                    .replace(/[:\\\/\?\*\[\]]/g, " ")
+                    .trim();
+                const cleaned = raw.length > 0 ? raw : (fallback || "Sheet");
+                return cleaned.slice(0, 31);
+            }
+
+            // Menambahkan file gambar ke antrean
+            function addFilesToQueue(fileList) {
+                const files = Array.from(fileList || []).filter(function (f) {
+                    return f && f.type && f.type.indexOf("image/") === 0;
+                });
+                if (files.length === 0) {
+                    showToast("Mohon pilih file gambar yang valid (PNG, JPG, WEBP).", "error");
+                    return;
+                }
+
+                let loaded = 0;
+                files.forEach(function (file, idx) {
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        const dataUrl = String(ev.target.result || "");
+                        const parts = dataUrl.split(",");
+                        const base64Data = parts.length > 1 ? parts[1] : "";
+                        imagesQueue.push({
+                            id: "img_" + Date.now() + "_" + idx + "_" + Math.floor(Math.random() * 10000),
+                            name: file.name || ("screenshot-" + (imagesQueue.length + 1) + ".png"),
+                            size: file.size || 0,
+                            mimeType: file.type || "image/png",
+                            base64: base64Data,
+                            dataUrl: dataUrl,
+                            status: "pending",
+                            errorMsg: "",
+                            title: "Foto " + (imagesQueue.length + 1),
+                            headers: [],
+                            rows: []
+                        });
+                        loaded++;
+                        if (loaded === files.length) {
+                            renderQueue();
+                            showToast(files.length + " foto ditambahkan ke antrean.");
+                        }
+                    };
+                    reader.onerror = function () {
+                        loaded++;
+                        showToast("Gagal membaca file " + (file.name || "gambar"), "error");
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // Render badge status foto
+            function createStatusBadge(status) {
+                const badge = document.createElement("span");
+                badge.className = "inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold";
+                if (status === "processing") {
+                    badge.className += " bg-amber-100 text-amber-800";
+                    badge.textContent = "Memproses...";
+                } else if (status === "done") {
+                    badge.className += " bg-emerald-100 text-emerald-800";
+                    badge.textContent = "Selesai";
+                } else if (status === "error") {
+                    badge.className += " bg-red-100 text-red-700";
+                    badge.textContent = "Gagal";
+                } else {
+                    badge.className += " bg-slate-200 text-slate-700";
+                    badge.textContent = "Menunggu";
+                }
+                return badge;
+            }
+
+            // Render daftar antrean foto
+            function renderQueue() {
+                const count = imagesQueue.length;
+                queueCountBadge.textContent = count + " foto";
+                btnExtractAll.disabled = isProcessing || count === 0;
+                extractBtnText.textContent = isProcessing
+                    ? "Sedang Memproses..."
+                    : (count > 0 ? "Ekstrak Semua ke Tabel (" + count + ")" : "Ekstrak Semua ke Tabel");
+
+                if (count === 0) {
+                    queueSection.classList.add("hidden");
+                    queueGrid.innerHTML = "";
+                    return;
+                }
+
+                queueSection.classList.remove("hidden");
+                queueGrid.innerHTML = "";
+
+                imagesQueue.forEach(function (item, index) {
+                    const card = document.createElement("div");
+                    card.className = "rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm flex flex-col";
+
+                    // Area thumbnail
+                    const thumbWrap = document.createElement("div");
+                    thumbWrap.className = "relative h-24 bg-slate-100 flex items-center justify-center overflow-hidden";
+
+                    const imgEl = document.createElement("img");
+                    imgEl.src = item.dataUrl;
+                    imgEl.alt = item.name;
+                    imgEl.className = "w-full h-full object-cover";
+                    thumbWrap.appendChild(imgEl);
+
+                    const numBadge = document.createElement("span");
+                    numBadge.className = "absolute top-1.5 left-1.5 w-5 h-5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold flex items-center justify-center";
+                    numBadge.textContent = String(index + 1);
+                    thumbWrap.appendChild(numBadge);
+
+                    // Tombol aksi di atas thumbnail
+                    const actionWrap = document.createElement("div");
+                    actionWrap.className = "absolute top-1.5 right-1.5 flex items-center gap-1";
+
+                    if (item.base64) {
+                        const retryBtn = document.createElement("button");
+                        retryBtn.type = "button";
+                        retryBtn.title = "Proses ulang foto ini";
+                        retryBtn.className = "w-6 h-6 rounded-md bg-white/95 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 flex items-center justify-center cursor-pointer";
+                        retryBtn.appendChild(createRetryIcon(13));
+                        retryBtn.addEventListener("click", function (ev) {
+                            ev.stopPropagation();
+                            if (!isProcessing) {
+                                processSingleImage(item.id);
+                            }
+                        });
+                        actionWrap.appendChild(retryBtn);
+                    }
+
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.title = "Hapus foto";
+                    delBtn.className = "w-6 h-6 rounded-md bg-red-600/90 hover:bg-red-700 text-white flex items-center justify-center cursor-pointer";
+                    delBtn.appendChild(createTrashIcon(13));
+                    delBtn.addEventListener("click", function (ev) {
+                        ev.stopPropagation();
+                        if (isProcessing) return;
+                        imagesQueue = imagesQueue.filter(function (x) { return x.id !== item.id; });
+                        if (activeView === item.id) activeView = "merged";
+                        rebuildMergedTable();
+                        renderQueue();
+                        renderTabs();
+                        renderTable();
+                    });
+                    actionWrap.appendChild(delBtn);
+                    thumbWrap.appendChild(actionWrap);
+                    card.appendChild(thumbWrap);
+
+                    // Info file
+                    const info = document.createElement("div");
+                    info.className = "p-2 space-y-1";
+
+                    const nameEl = document.createElement("p");
+                    nameEl.className = "text-[11px] font-medium text-slate-700 truncate";
+                    nameEl.title = item.name;
+                    nameEl.textContent = item.name;
+                    info.appendChild(nameEl);
+
+                    const metaRow = document.createElement("div");
+                    metaRow.className = "flex items-center justify-between gap-2";
+
+                    const sizeEl = document.createElement("span");
+                    sizeEl.className = "text-[10px] text-slate-500";
+                    sizeEl.textContent = formatBytes(item.size);
+                    metaRow.appendChild(sizeEl);
+                    metaRow.appendChild(createStatusBadge(item.status));
+
+                    info.appendChild(metaRow);
+
+                    if (item.status === "error" && item.errorMsg) {
+                        const errEl = document.createElement("p");
+                        errEl.className = "text-[10px] text-red-600 line-clamp-2";
+                        errEl.textContent = item.errorMsg;
+                        info.appendChild(errEl);
+                    }
+
+                    card.appendChild(info);
+                    queueGrid.appendChild(card);
+                });
+            }
+
+            // Normalisasi data JSON hasil ekstraksi
+            function normalizeExtractedTable(parsed, fallbackTitle) {
+                let title = fallbackTitle || "Sheet";
+                let headers = [];
+                let rows = [];
+
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                    if (typeof parsed.title === "string" && parsed.title.trim()) {
+                        title = parsed.title.trim();
+                    }
+                    if (Array.isArray(parsed.headers)) {
+                        headers = parsed.headers.map(function (h) { return h == null ? "" : String(h); });
+                    }
+                    if (Array.isArray(parsed.rows)) {
+                        rows = parsed.rows.map(function (r) {
+                            return Array.isArray(r) ? r.map(function (c) { return c == null ? "" : String(c); }) : [];
+                        });
+                    }
+                } else if (Array.isArray(parsed) && parsed.length > 0) {
+                    headers = Array.isArray(parsed[0]) ? parsed[0].map(function (h) { return h == null ? "" : String(h); }) : [];
+                    rows = parsed.slice(1).map(function (r) {
+                        return Array.isArray(r) ? r.map(function (c) { return c == null ? "" : String(c); }) : [];
+                    });
+                }
+
+                const maxCols = Math.max(
+                    headers.length,
+                    rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0)
+                );
+
+                if (maxCols === 0) {
+                    return { title: title, headers: [], rows: [] };
+                }
+
+                while (headers.length < maxCols) {
+                    headers.push("Kolom " + (headers.length + 1));
+                }
+                rows = rows.map(function (r) {
+                    const copy = r.slice();
+                    while (copy.length < maxCols) copy.push("");
+                    return copy;
+                });
+
+                return { title: title, headers: headers, rows: rows };
+            }
+
+            // Bersihkan markdown code fence jika ada
+            function parseJsonSafely(text) {
+                const raw = String(text || "").trim();
+                const cleaned = raw
+                    .replace(/^```json\s*/i, "")
+                    .replace(/^```\s*/i, "")
+                    .replace(/\s*```$/, "")
+                    .trim();
+                return JSON.parse(cleaned);
+            }
+
+            // Memanggil Gemini API untuk 1 gambar
+            async function extractImageWithGemini(item, index) {
+                const extraNote = extraInstruction.value.trim();
+                const promptText =
+                    "Analisis screenshot ini dan ekstrak seluruh data tabel ke JSON terstruktur dengan format: " +
+                    "{ \"title\": \"Nama Singkat Sheet\", \"headers\": [\"Kolom 1\", \"Kolom 2\"], \"rows\": [[\"Nilai 1\", \"Nilai 2\"]] }. " +
+                    "Pastikan angka, tanggal, dan teks akurat serta jumlah kolom tiap baris konsisten." +
+                    (extraNote ? (" Instruksi tambahan pengguna: " + extraNote) : "");
+
+                const payload = {
+                    contents: [
+                        {
+                            role: "user",
+                            parts: [
+                                { text: promptText },
+                                {
+                                    inlineData: {
+                                        mimeType: item.mimeType || "image/png",
+                                        data: item.base64
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                title: { type: "STRING" },
+                                headers: { type: "ARRAY", items: { type: "STRING" } },
+                                rows: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "ARRAY",
+                                        items: { type: "STRING" }
+                                    }
+                                }
+                            },
+                            required: ["title", "headers", "rows"]
+                        }
+                    }
+                };
+
+                const response = await fetch(GEMINI_ENDPOINT + "?key=" + encodeURIComponent(apiKey), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text().catch(function () { return ""; });
+                    throw new Error("HTTP " + response.status + (errText ? ": " + errText.slice(0, 80) : ""));
+                }
+
+                const result = await response.json();
+                const text = result && result.candidates && result.candidates[0] &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts[0] ? result.candidates[0].content.parts[0].text : "";
+
+                if (!text) {
+                    throw new Error("Respons AI kosong.");
+                }
+
+                const parsed = parseJsonSafely(text);
+                const normalized = normalizeExtractedTable(parsed, "Foto " + (index + 1));
+                if (normalized.headers.length === 0) {
+                    throw new Error("Tidak ada tabel terdeteksi pada gambar.");
+                }
+                return normalized;
+            }
+
+            // Proses ulang 1 foto
+            async function processSingleImage(id) {
+                const idx = imagesQueue.findIndex(function (x) { return x.id === id; });
+                if (idx === -1) return;
+                const item = imagesQueue[idx];
+                if (!item.base64) {
+                    showToast("Foto contoh tidak memerlukan ekstraksi ulang.", "warning");
+                    return;
+                }
+
+                isProcessing = true;
+                item.status = "processing";
+                item.errorMsg = "";
+                progressContainer.classList.remove("hidden");
+                progressLabel.textContent = "Memproses ulang " + item.name + "...";
+                progressPercent.textContent = "50%";
+                progressBar.style.width = "50%";
+                renderQueue();
+
+                try {
+                    const extracted = await extractImageWithGemini(item, idx);
+                    item.title = extracted.title;
+                    item.headers = extracted.headers;
+                    item.rows = extracted.rows;
+                    item.status = "done";
+                    progressPercent.textContent = "100%";
+                    progressBar.style.width = "100%";
+                    showToast("Berhasil mengekstrak " + item.name);
+                } catch (err) {
+                    item.status = "error";
+                    item.errorMsg = err && err.message ? err.message : "Gagal memproses gambar.";
+                    showToast("Gagal memproses " + item.name + ": " + item.errorMsg, "error");
+                } finally {
+                    isProcessing = false;
+                    rebuildMergedTable();
+                    renderQueue();
+                    renderTabs();
+                    renderTable();
+                    window.setTimeout(function () {
+                        if (!isProcessing) progressContainer.classList.add("hidden");
+                    }, 900);
+                }
+            }
+
+            // Proses semua foto di antrean secara berurutan
+            async function processAllImages() {
+                const pendingItems = imagesQueue.filter(function (x) { return Boolean(x.base64); });
+                if (pendingItems.length === 0) {
+                    showToast("Tidak ada foto baru untuk diekstrak.", "warning");
+                    return;
+                }
+
+                isProcessing = true;
+                progressContainer.classList.remove("hidden");
+                progressPercent.textContent = "0%";
+                progressBar.style.width = "0%";
+                renderQueue();
+
+                let successCount = 0;
+                for (let i = 0; i < imagesQueue.length; i++) {
+                    const item = imagesQueue[i];
+                    if (!item.base64) continue;
+
+                    item.status = "processing";
+                    item.errorMsg = "";
+                    const pct = Math.round((i / imagesQueue.length) * 100);
+                    progressLabel.textContent = "Memproses " + (i + 1) + " dari " + imagesQueue.length + " foto...";
+                    progressPercent.textContent = pct + "%";
+                    progressBar.style.width = pct + "%";
+                    renderQueue();
+
+                    try {
+                        const extracted = await extractImageWithGemini(item, i);
+                        item.title = extracted.title;
+                        item.headers = extracted.headers;
+                        item.rows = extracted.rows;
+                        item.status = "done";
+                        successCount++;
+                    } catch (err) {
+                        item.status = "error";
+                        item.errorMsg = err && err.message ? err.message : "Gagal mengekstrak gambar.";
+                    }
+                    renderQueue();
+                }
+
+                progressLabel.textContent = "Selesai memproses antrean";
+                progressPercent.textContent = "100%";
+                progressBar.style.width = "100%";
+                isProcessing = false;
+
+                rebuildMergedTable();
+                activeView = "merged";
+                renderQueue();
+                renderTabs();
+                renderTable();
+
+                if (successCount > 0) {
+                    showToast(successCount + " foto berhasil diekstrak menjadi tabel!");
+                } else {
+                    showToast("Gagal mengekstrak tabel. Periksa kualitas gambar atau coba lagi.", "error");
+                }
+
+                window.setTimeout(function () {
+                    if (!isProcessing) progressContainer.classList.add("hidden");
+                }, 1200);
+            }
+
+            // Bangun ulang tabel gabungan dari semua foto yang selesai
+            function rebuildMergedTable() {
+                const doneItems = imagesQueue.filter(function (x) {
+                    return x.status === "done" && x.headers.length > 0;
+                });
+
+                if (doneItems.length === 0) {
+                    mergedData = { title: "Gabungan", headers: [], rows: [] };
+                    return;
+                }
+
+                const maxCols = doneItems.reduce(function (m, item) {
+                    return Math.max(m, item.headers.length);
+                }, 0);
+
+                const headers = doneItems[0].headers.slice();
+                while (headers.length < maxCols) {
+                    headers.push("Kolom " + (headers.length + 1));
+                }
+
+                const rows = [];
+                doneItems.forEach(function (item) {
+                    item.rows.forEach(function (row) {
+                        const copy = row.slice();
+                        while (copy.length < maxCols) copy.push("");
+                        rows.push(copy);
+                    });
+                });
+
+                mergedData = { title: "Gabungan", headers: headers, rows: rows };
+            }
+
+            // Ambil referensi objek tabel aktif
+            function getActiveTable() {
+                if (activeView === "merged") return mergedData;
+                const found = imagesQueue.find(function (x) { return x.id === activeView; });
+                return found || { title: "Sheet", headers: [], rows: [] };
+            }
+
+            // Render tab pilihan (Gabung Semua Tabel vs Tab per Foto)
+            function renderTabs() {
+                const doneItems = imagesQueue.filter(function (x) {
+                    return x.status === "done" && x.headers.length > 0;
+                });
+
+                if (doneItems.length === 0) {
+                    tabsContainer.classList.add("hidden");
+                    tabsContainer.innerHTML = "";
+                    return;
+                }
+
+                tabsContainer.classList.remove("hidden");
+                tabsContainer.innerHTML = "";
+
+                const mergedBtn = document.createElement("button");
+                mergedBtn.type = "button";
+                mergedBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer " +
+                    (activeView === "merged" ? "bg-emerald-600 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200");
+                mergedBtn.textContent = "Gabung Semua Tabel (" + doneItems.length + ")";
+                mergedBtn.addEventListener("click", function () {
+                    activeView = "merged";
+                    renderTabs();
+                    renderTable();
+                });
+                tabsContainer.appendChild(mergedBtn);
+
+                doneItems.forEach(function (item, idx) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer " +
+                        (activeView === item.id ? "bg-emerald-600 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200");
+                    btn.textContent = item.title || ("Foto " + (idx + 1));
+                    btn.addEventListener("click", function () {
+                        activeView = item.id;
+                        renderTabs();
+                        renderTable();
+                    });
+                    tabsContainer.appendChild(btn);
+                });
+            }
+
+            // Perbarui statistik bar
+            function updateStats(activeTable) {
+                const doneCount = imagesQueue.filter(function (x) { return x.status === "done"; }).length;
+                const rowCount = activeTable.rows.length;
+                const colCount = activeTable.headers.length;
+                statsBar.textContent = doneCount + " Foto • " + rowCount + " Baris • " + colCount + " Kolom";
+            }
+
+            // Render editor tabel interaktif
+            function renderTable() {
+                const activeTable = getActiveTable();
+                if (!activeTable || activeTable.headers.length === 0) {
+                    tableWrapper.classList.add("hidden");
+                    editHint.classList.add("hidden");
+                    exportBar.classList.add("hidden");
+                    tableToolbar.classList.add("hidden");
+                    statsBar.classList.add("hidden");
+                    emptyState.classList.remove("hidden");
+                    return;
+                }
+
+                emptyState.classList.add("hidden");
+                tableWrapper.classList.remove("hidden");
+                editHint.classList.remove("hidden");
+                exportBar.classList.remove("hidden");
+                tableToolbar.classList.remove("hidden");
+                statsBar.classList.remove("hidden");
+
+                // Header tabel
+                tableHead.innerHTML = "";
+                const headTr = document.createElement("tr");
+                activeTable.headers.forEach(function (headerText, colIdx) {
+                    const th = document.createElement("th");
+                    th.className = "px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-700 border-b border-r border-slate-200 whitespace-nowrap min-w-[110px]";
+                    th.contentEditable = "true";
+                    th.textContent = headerText;
+                    th.addEventListener("blur", function () {
+                        activeTable.headers[colIdx] = th.textContent;
+                    });
+                    headTr.appendChild(th);
+                });
+
+                const actionTh = document.createElement("th");
+                actionTh.className = "px-2 py-2.5 text-xs font-semibold text-center text-slate-400 border-b border-slate-200 w-12";
+                actionTh.textContent = "Aksi";
+                headTr.appendChild(actionTh);
+                tableHead.appendChild(headTr);
+
+                // Isi tabel
+                tableBody.innerHTML = "";
+                activeTable.rows.forEach(function (row, rowIdx) {
+                    const tr = document.createElement("tr");
+                    tr.className = "hover:bg-slate-50/80 transition-colors";
+
+                    activeTable.headers.forEach(function (_, colIdx) {
+                        const td = document.createElement("td");
+                        td.className = "px-3 py-2 text-slate-800 border-r border-slate-200 whitespace-nowrap";
+                        td.contentEditable = "true";
+                        td.textContent = row[colIdx] != null ? row[colIdx] : "";
+                        td.addEventListener("blur", function () {
+                            row[colIdx] = td.textContent;
+                        });
+                        tr.appendChild(td);
+                    });
+
+                    const actionTd = document.createElement("td");
+                    actionTd.className = "px-2 py-2 text-center";
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.title = "Hapus baris";
+                    delBtn.className = "inline-flex items-center justify-center w-7 h-7 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer";
+                    delBtn.appendChild(createTrashIcon(16));
+                    delBtn.addEventListener("click", function () {
+                        activeTable.rows.splice(rowIdx, 1);
+                        renderTable();
+                    });
+                    actionTd.appendChild(delBtn);
+                    tr.appendChild(actionTd);
+                    tableBody.appendChild(tr);
+                });
+
+                updateStats(activeTable);
+            }
+
+            // Konversi tabel ke array 2D untuk ekspor
+            function tableToAoA(tbl) {
+                if (!tbl || tbl.headers.length === 0) return [];
+                return [tbl.headers.slice()].concat(tbl.rows.map(function (r) { return r.slice(); }));
+            }
+
+            // Hitung lebar kolom otomatis SheetJS
+            function calcColsWidth(aoa) {
+                if (!aoa || aoa.length === 0) return [];
+                return aoa[0].map(function (_, colIdx) {
+                    let maxLen = 10;
+                    aoa.forEach(function (row) {
+                        const len = String(row[colIdx] || "").length;
+                        if (len > maxLen) maxLen = len;
+                    });
+                    return { wch: Math.min(maxLen + 4, 48) };
+                });
+            }
+
+            // --- Event Listeners ---
+            dropzone.addEventListener("click", function () {
+                fileInput.click();
+            });
+
+            btnAddMore.addEventListener("click", function () {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener("change", function (ev) {
+                if (ev.target.files && ev.target.files.length > 0) {
+                    addFilesToQueue(ev.target.files);
+                    fileInput.value = "";
+                }
+            });
+
+            ["dragenter", "dragover"].forEach(function (eventName) {
+                dropzone.addEventListener(eventName, function (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    dropzone.classList.add("border-emerald-500", "bg-emerald-50/50");
+                });
+            });
+
+            ["dragleave", "drop"].forEach(function (eventName) {
+                dropzone.addEventListener(eventName, function (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    dropzone.classList.remove("border-emerald-500", "bg-emerald-50/50");
+                });
+            });
+
+            dropzone.addEventListener("drop", function (ev) {
+                if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length > 0) {
+                    addFilesToQueue(ev.dataTransfer.files);
+                }
+            });
+
+            // Tempel gambar langsung dari clipboard (Ctrl+V / Cmd+V)
+            window.addEventListener("paste", function (ev) {
+                const cd = ev.clipboardData || window.clipboardData;
+                if (!cd || !cd.items) return;
+                const pastedFiles = [];
+                for (let i = 0; i < cd.items.length; i++) {
+                    const item = cd.items[i];
+                    if (item.type && item.type.indexOf("image/") === 0) {
+                        const f = item.getAsFile();
+                        if (f) pastedFiles.push(f);
+                    }
+                }
+                if (pastedFiles.length > 0) {
+                    addFilesToQueue(pastedFiles);
+                }
+            });
+
+            btnExtractAll.addEventListener("click", function () {
+                if (!isProcessing) processAllImages();
+            });
+
+            // Toolbar Tabel
+            btnAddRow.addEventListener("click", function () {
+                const tbl = getActiveTable();
+                if (tbl.headers.length === 0) return;
+                tbl.rows.push(tbl.headers.map(function () { return ""; }));
+                renderTable();
+                tableWrapper.scrollTop = tableWrapper.scrollHeight;
+            });
+
+            btnAddCol.addEventListener("click", function () {
+                const tbl = getActiveTable();
+                if (tbl.headers.length === 0) return;
+                tbl.headers.push("Kolom " + (tbl.headers.length + 1));
+                tbl.rows.forEach(function (r) { r.push(""); });
+                renderTable();
+            });
+
+            btnDelLastCol.addEventListener("click", function () {
+                const tbl = getActiveTable();
+                if (tbl.headers.length <= 1) {
+                    showToast("Minimal harus menyisakan 1 kolom.", "warning");
+                    return;
+                }
+                tbl.headers.pop();
+                tbl.rows.forEach(function (r) { r.pop(); });
+                renderTable();
+            });
+
+            // Tombol Atur Ulang
+            btnResetAll.addEventListener("click", function () {
+                if (isProcessing) {
+                    showToast("Tunggu proses ekstraksi selesai terlebih dahulu.", "warning");
+                    return;
+                }
+                imagesQueue = [];
+                mergedData = { title: "Gabungan", headers: [], rows: [] };
+                activeView = "merged";
+                extraInstruction.value = "";
+                fileInput.value = "";
+                progressContainer.classList.add("hidden");
+                renderQueue();
+                renderTabs();
+                renderTable();
+                showToast("Aplikasi telah diatur ulang.");
+            });
+
+            // Buat thumbnail dummy menggunakan Canvas agar ringan & aman
+            function createSampleThumbnail(titleText, bgHex) {
+                const canvas = document.createElement("canvas");
+                canvas.width = 320;
+                canvas.height = 180;
+                const ctx = canvas.getContext("2d");
+                ctx.fillStyle = bgHex;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = "rgba(255,255,255,0.25)";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(18, 18, 284, 144);
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 18px Inter, Arial, sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(titleText, canvas.width / 2, canvas.height / 2);
+                return canvas.toDataURL("image/png");
+            }
+
+            // Tombol Coba Contoh Data (2 tabel dummy realistis)
+            btnSampleData.addEventListener("click", function () {
+                if (isProcessing) return;
+                imagesQueue = [
+                    {
+                        id: "sample_1",
+                        name: "nota-penjualan-des-1.png",
+                        size: 0,
+                        mimeType: "image/png",
+                        base64: "",
+                        dataUrl: createSampleThumbnail("Contoh Tabel 1", "#059669"),
+                        status: "done",
+                        errorMsg: "",
+                        title: "Penjualan Hal 1",
+                        headers: ["Tanggal", "Kode", "Nama Produk", "Qty", "Harga Satuan", "Total (Rp)"],
+                        rows: [
+                            ["2026-12-10", "TRX-001", "Kopi Arabika 250g", "4", "65000", "260000"],
+                            ["2026-12-11", "TRX-002", "Teh Hijau Organik 100g", "10", "32000", "320000"],
+                            ["2026-12-12", "TRX-003", "Madu Hutan Murni 500ml", "2", "125000", "250000"]
+                        ]
+                    },
+                    {
+                        id: "sample_2",
+                        name: "nota-penjualan-des-2.png",
+                        size: 0,
+                        mimeType: "image/png",
+                        base64: "",
+                        dataUrl: createSampleThumbnail("Contoh Tabel 2", "#047857"),
+                        status: "done",
+                        errorMsg: "",
+                        title: "Penjualan Hal 2",
+                        headers: ["Tanggal", "Kode", "Nama Produk", "Qty", "Harga Satuan", "Total (Rp)"],
+                        rows: [
+                            ["2026-12-14", "TRX-004", "Gula Aren Semut 1kg", "5", "45000", "225000"],
+                            ["2026-12-16", "TRX-005", "Susu Sapi Segar 1L", "8", "18000", "144000"]
+                        ]
+                    }
+                ];
+
+                activeView = "merged";
+                rebuildMergedTable();
+                renderQueue();
+                renderTabs();
+                renderTable();
+                showToast("2 contoh data tabel berhasil dimuat!");
+            });
+
+            // Ekspor Excel (.xlsx) - Multi-Sheet otomatis jika > 1 foto selesai
+            btnExportXLSX.addEventListener("click", function () {
+                const doneItems = imagesQueue.filter(function (x) {
+                    return x.status === "done" && x.headers.length > 0;
+                });
+                if (doneItems.length === 0) {
+                    showToast("Tidak ada data untuk diekspor.", "warning");
+                    return;
+                }
+                if (typeof XLSX === "undefined") {
+                    showToast("Library Excel (SheetJS) gagal dimuat.", "error");
+                    return;
+                }
+
+                const wb = XLSX.utils.book_new();
+                const dateTag = new Date().toISOString().slice(0, 10);
+
+                if (doneItems.length > 1) {
+                    const mergedAoa = tableToAoA(mergedData);
+                    const wsMerged = XLSX.utils.aoa_to_sheet(mergedAoa);
+                    wsMerged["!cols"] = calcColsWidth(mergedAoa);
+                    XLSX.utils.book_append_sheet(wb, wsMerged, "Gabungan");
+
+                    const usedNames = { Gabungan: true };
+                    doneItems.forEach(function (item, idx) {
+                        let sName = sanitizeSheetName(item.title, "Foto " + (idx + 1));
+                        let suffix = 1;
+                        while (usedNames[sName]) {
+                            const extra = "_" + suffix;
+                            sName = sName.slice(0, 31 - extra.length) + extra;
+                            suffix++;
+                        }
+                        usedNames[sName] = true;
+
+                        const aoa = tableToAoA(item);
+                        const ws = XLSX.utils.aoa_to_sheet(aoa);
+                        ws["!cols"] = calcColsWidth(aoa);
+                        XLSX.utils.book_append_sheet(wb, ws, sName);
+                    });
+                    XLSX.writeFile(wb, "SnapToExcel_MultiSheet_" + dateTag + ".xlsx");
+                    showToast("File Excel Multi-Sheet (.xlsx) berhasil diunduh!");
+                } else {
+                    const activeAoa = tableToAoA(getActiveTable());
+                    const ws = XLSX.utils.aoa_to_sheet(activeAoa);
+                    ws["!cols"] = calcColsWidth(activeAoa);
+                    XLSX.utils.book_append_sheet(wb, ws, sanitizeSheetName(getActiveTable().title, "Data"));
+                    XLSX.writeFile(wb, "SnapToExcel_" + dateTag + ".xlsx");
+                    showToast("File Excel (.xlsx) berhasil diunduh!");
+                }
+            });
+
+            // Ekspor CSV dari tabel aktif
+            btnExportCSV.addEventListener("click", function () {
+                const aoa = tableToAoA(getActiveTable());
+                if (aoa.length === 0) return;
+
+                const csvContent = aoa.map(function (row) {
+                    return row.map(function (cell) {
+                        const text = String(cell == null ? "" : cell).replace(/"/g, "\"\"");
+                        return "\"" + text + "\"";
+                    }).join(",");
+                }).join("\r\n");
+
+                const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "SnapToExcel_" + new Date().toISOString().slice(0, 10) + ".csv";
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast("File CSV berhasil diunduh!");
+            });
+
+            // Salin ke Clipboard (TSV)
+            btnCopyTSV.addEventListener("click", function () {
+                const aoa = tableToAoA(getActiveTable());
+                if (aoa.length === 0) return;
+
+                const tsvContent = aoa.map(function (row) {
+                    return row.map(function (cell) {
+                        return String(cell == null ? "" : cell).replace(/\t|\r|\n/g, " ");
+                    }).join("\t");
+                }).join("\n");
+
+                const ta = document.createElement("textarea");
+                ta.value = tsvContent;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand("copy");
+                    showToast("Data berhasil disalin (TSV)! Siap ditempel ke Excel/Google Sheets.");
+                } catch (err) {
+                    showToast("Gagal menyalin data ke clipboard.", "error");
+                } finally {
+                    document.body.removeChild(ta);
+                }
+            });
+
+            // Inisialisasi tampilan awal
+            renderQueue();
+            renderTabs();
+            renderTable();
+        })();
+    </script>
+</body>
+</html>
